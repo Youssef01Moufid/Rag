@@ -22,14 +22,14 @@ class DocumentLoader:
             else Path.cwd()
         )
 
-        self._root_path = (self.project_root / root_path).resolve()
+        self._root_path = (self._project_root / root_path).resolve()
         self._allowed_extensions = {
             '.txt',
             '.md',
             '.py',
         }
 
-        self._excuded_directories = {
+        self._excluded_directories = {
             '.git',
             '__pycache__',
             '.pytest_cache',
@@ -60,34 +60,32 @@ class DocumentLoader:
         return documents
 
     def _discover_files(self) -> list[Path]:
-        """Discover all supported files recursively."""
+        """Discover all supported files, skipping excluded directories."""
 
         paths: list[Path] = []
 
-        for path in self._root_path.rglob("*"):
-            if self._is_valid_file(path):
-                paths.append(path)
+        for current_dir, dirs, files in os.walk(self._root_path):
+            dirs[:] = sorted(
+                d for d in dirs if d not in self._excluded_directories
+            )
 
-        return sorted(paths)
+            for name in sorted(files):
+                path = Path(current_dir) / name
+
+                if self._is_valid_file(path):
+                    paths.append(path)
+
+        return paths
 
     def _is_valid_file(self, path: Path) -> bool:
-        """check if the file is valid based on its extension and excluded directories."""
+        """Check that the file has a supported extension."""
 
-        if not path.is_file():
-            return False
+        return (
+            path.suffix.lower() in self._allowed_extensions
+            and path.is_file()
+        )
 
-        if path.suffix.lower() not in self._allowed_extensions:
-            return False
-
-        relative_path = path.relative_to(self.root_path)
-
-        for directory in relative_path.parts[:-1]:
-            if directory in self._excuded_directories:
-                return False
-
-        return True
-
-    def _read_file(self, path: Path) -> Document:
+    def _read_file(self, path: Path) -> Document | None:
         """Read a file and create its Document object."""
 
         try:

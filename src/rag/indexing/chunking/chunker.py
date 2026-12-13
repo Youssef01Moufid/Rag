@@ -4,12 +4,23 @@ from ...models.document import Document
 
 
 class Chunker(ABC):
+    """Base class for all chunking strategies."""
 
-    def __init__(self, max_chunk_size: int, overlap: int) -> None:
+    def __init__(self, max_chunk_size: int, overlap: int = 0) -> None:
 
-        self.max_chunk_size = max_chunk_size
-        self.overlap = overlap
-        
+        if max_chunk_size <= 0:
+            raise ValueError(
+                f"max_chunk_size must be positive, got {max_chunk_size}"
+            )
+
+        # if overlap < 0 or overlap >= max_chunk_size:
+        #     raise ValueError(
+        #         "overlap must be >= 0 and smaller than max_chunk_size, "
+        #         f"got overlap={overlap}, max_chunk_size={max_chunk_size}"
+        #     )
+
+        self._max_chunk_size = max_chunk_size
+        self._overlap = overlap
 
     @abstractmethod
     def chunk(self, document: Document) -> list[Chunk]:
@@ -27,7 +38,7 @@ class Chunker(ABC):
 
         while start < end:
             chunk_end = min(
-                start + self._max_chunk_size, end
+                start + self.max_chunk_size, end
             )
 
             if chunk_end < end:
