@@ -65,3 +65,52 @@ class LexicalIndex:
         )
 
         return instance
+
+    def search(
+        self,
+        query: str,
+        k: int = 5,
+    ) -> list[dict[str, str | int | float]]:
+        """Retrieve the highest-scoring chunks for a query."""
+
+        if self._index is None:
+            raise ValueError("The index has not been loaded or built")
+
+        if not query.strip() or k <= 0:
+            return []
+
+        corpus = self._index.corpus
+
+        if corpus is None:
+            raise ValueError("The index corpus is missing")
+
+        if len(corpus) == 0:
+            return []
+
+        tokens = self._tokenizer.tokenize(query)
+
+        if not tokens:
+            return []
+
+        k = min(k, len(corpus))
+
+        documents, scores = self._index.retrieve(
+            [tokens],
+            k=k,
+            sorted=True,
+            show_progress=False,
+        )
+
+        results: list[dict[str, str | int | float]] = []
+
+        for document, score in zip(documents[0], scores[0]):
+
+            if score <= 0:
+                continue
+
+            results.append({
+                **document,
+                "score": float(score),
+            })
+
+        return results
